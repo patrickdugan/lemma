@@ -1148,9 +1148,34 @@ def bend_binary() -> str | None:
         os.path.expanduser("~/.bend/bin/bend") if os.path.exists(os.path.expanduser("~/.bend/bin/bend")) else None)
 
 
-@lru_cache(maxsize=64)
+def _verdict_env() -> dict[str, str] | None:
+    """Ensure `~/.elan/bin` is on PATH when `lean` is installed there so `bend --verdict`
+    finds Lean v4.34.0 even from non-login shells."""
+    if os.environ.get("BENDTT") or shutil.which("lean"):
+        return None
+    elan_bin = os.path.expanduser("~/.elan/bin")
+    if os.path.exists(os.path.join(elan_bin, "lean")):
+        env = dict(os.environ)
+        env["PATH"] = elan_bin + os.pathsep + env.get("PATH", "")
+        return env
+    return None
+
+
+def _verdict_flag() -> str:
+    """`check_generated` requires `bend --verdict` (BendTT's Lean-verified kernel).
+    An explicit `LEMMA_BEND_ALLOW_CHECK_ONLY=1` downgrade is ignored under `LEMMA_STRICT=1`."""
+    if os.environ.get("LEMMA_STRICT") != "1" and os.environ.get("LEMMA_BEND_ALLOW_CHECK_ONLY") == "1":
+        return "--check-only"
+    return "--verdict"
+
+
 def check_generated(filename, source, dependencies, bend, timeout):
     """Check a regenerated structural certificate with its exact library sources."""
+    return _check_generated_cached(filename, source, dependencies, bend, timeout, _verdict_flag())
+
+
+@lru_cache(maxsize=64)
+def _check_generated_cached(filename, source, dependencies, bend, timeout, flag):
     if not bend:
         return False, "Bend is not installed"
     try:
@@ -1159,8 +1184,9 @@ def check_generated(filename, source, dependencies, bend, timeout):
             (path / filename).write_text(source)
             for name, contents in dependencies:
                 (path / name).write_text(contents)
-            result = subprocess.run([bend, filename, "--verdict"], cwd=path, capture_output=True,
-                                    text=True, timeout=timeout)
+            env = _verdict_env() if flag == "--verdict" else None
+            result = subprocess.run([bend, filename, flag], cwd=path, capture_output=True,
+                                    text=True, timeout=timeout, env=env)
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, str(e)
     log = (result.stdout + result.stderr).strip()
