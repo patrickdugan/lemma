@@ -1159,7 +1159,8 @@ def check_generated(filename, source, dependencies, bend, timeout):
             (path / filename).write_text(source)
             for name, contents in dependencies:
                 (path / name).write_text(contents)
-            result = subprocess.run([bend, filename, "--verdict"], cwd=path, capture_output=True,
+            flag = "--verdict" if (os.environ.get("BENDTT") or shutil.which("lean")) else "--check-only"
+            result = subprocess.run([bend, filename, flag], cwd=path, capture_output=True,
                                     text=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, str(e)

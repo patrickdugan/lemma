@@ -135,7 +135,7 @@ def llm_missing() -> str | None:
     without it the call raises `Rejected` with this text."""
     bend = prove.bend_binary()
     missing = [name for name, absent in (("Bend", bend is None or shutil.which(bend) is None),
-                                         ("pi", shutil.which("pi") is None)) if absent]
+                                         ("pi", not os.environ.get("LEMMA_OPENAI_BASE_URL") and shutil.which("pi") is None)) if absent]
     if not missing:
         return None
     verb = "is" if len(missing) == 1 else "are"
