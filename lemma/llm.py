@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 import textwrap
 from threading import Timer
+import urllib.error
+import urllib.request
 import warnings
 
 from . import clang, cuda, gpu, kernels
@@ -236,7 +238,10 @@ Ending with only text, a file, or a passing check makes compilation fail.
         prompt += f"This session has a budget of {options.token_budget} model output tokens.\n"
     tools = KernelTools(check, propose_proof=propose_proof)
     try:
-        _run_pi(work, options, prompt, tools, workspace=bool(prepare_workspace))
+        if os.environ.get("LEMMA_OPENAI_BASE_URL"):
+            _run_openai_compat(work, options, prompt, tools)
+        else:
+            _run_pi(work, options, prompt, tools, workspace=bool(prepare_workspace))
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         if tools.submitted_source is None:
             raise OSError(f"Pi ended without submitting a kernel ({work}): {e}") from e
@@ -331,3 +336,150 @@ def _run_pi(work, options, prompt, tools, *, workspace):
                 timer.cancel()
             if process.poll() is None:
                 process.kill()
+
+
+_CUDA_FENCE = re.compile(r"```(?:cuda|cu|cpp|c\+\+|c)?[ \t]*\r?\n(.*?)```", re.S)
+
+
+def _extract_cuda_candidate(text: str) -> str | None:
+    """Return the last fenced block that looks like a Lemma CUDA kernel."""
+    blocks = [m.group(1).replace("\r\n", "\n").replace("\r", "\n").strip() + "\n"
+              for m in _CUDA_FENCE.finditer(text or "")]
+    for block in reversed(blocks):
+        if "__global__" in block:
+            return block
+    return None
+
+
+def _run_openai_compat(work, options, prompt, tools):
+    """Run an OpenAI-compatible chat-completions loop (e.g., local llama-server) against KernelTools."""
+    base = os.environ["LEMMA_OPENAI_BASE_URL"].strip().rstrip("/")
+    if base.endswith("/chat/completions"):
+        url = base
+    elif base.endswith("/v1"):
+        url = f"{base}/chat/completions"
+    else:
+        url = f"{base}/v1/chat/completions"
+    api_key = os.environ.get("LEMMA_OPENAI_API_KEY", "local")
+    timeout = float(os.environ.get("LEMMA_LLM_TIMEOUT", "180"))
+    max_turns = int(os.environ.get("LEMMA_OPENAI_MAX_TURNS", "6"))
+    use_tools = os.environ.get("LEMMA_OPENAI_NO_TOOLS", "0") != "1"
+    tool_defs = [
+        {
+            "type": "function",
+            "function": {
+                "name": "check_kernel",
+                "description": "Verify the complete CUDA candidate against spec.lm and Bend.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"source": {"type": "string", "description": "Complete CUDA source file."}},
+                    "required": ["source"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "submit_kernel",
+                "description": "Submit the last passing CUDA candidate.",
+                "parameters": {"type": "object", "properties": {}},
+            },
+        },
+    ]
+    messages = [{"role": "user", "content": prompt}]
+    transcript = work / "transcript" / "session.jsonl"
+    with transcript.open("w", encoding="utf-8") as log:
+        log.write(json.dumps({"role": "user", "content": prompt}) + "\n")
+        for _turn in range(max_turns):
+            payload = {
+                "model": options.model,
+                "messages": messages,
+                "temperature": float(os.environ.get("LEMMA_OPENAI_TEMPERATURE", "0.2")),
+            }
+            if options.token_budget is not None:
+                payload["max_tokens"] = options.token_budget
+            if options.effort == "off":
+                payload["chat_template_kwargs"] = {"enable_thinking": False}
+            if use_tools:
+                payload["tools"] = tool_defs
+                payload["tool_choice"] = "auto"
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode("utf-8", errors="replace")
+                if use_tools and e.code == 400:
+                    use_tools = False
+                    continue
+                raise OSError(f"OpenAI-compatible API error {e.code}: {detail}") from e
+            except urllib.error.URLError as e:
+                raise OSError(f"OpenAI-compatible API unreachable at {url}: {e}") from e
+
+            choice = body["choices"][0]["message"]
+            log.write(json.dumps({"role": "assistant", "message": choice, "usage": body.get("usage")}) + "\n")
+            log.flush()
+            messages.append(choice)
+            tool_calls = choice.get("tool_calls") or []
+            if tool_calls:
+                submitted_now = False
+                for tc in tool_calls:
+                    fn = tc.get("function") or {}
+                    name = fn.get("name", "")
+                    raw_args = fn.get("arguments", "{}")
+                    try:
+                        parsed = json.loads(raw_args) if isinstance(raw_args, str) else (raw_args or {})
+                    except ValueError:
+                        parsed = {}
+                    if name == "check_kernel":
+                        src = parsed.get("source")
+                        if isinstance(src, str):
+                            src = src.replace("\r\n", "\n").replace("\r", "\n")
+                        ok, msg = tools.call("check_kernel", src)
+                    elif name == "submit_kernel":
+                        ok, msg = tools.call("submit_kernel")
+                        submitted_now = submitted_now or ok
+                    else:
+                        ok, msg = False, f"Unknown tool: {name}"
+                    tool_msg = {"role": "tool", "tool_call_id": tc.get("id", name), "name": name,
+                                "content": json.dumps({"ok": ok, "message": msg})}
+                    messages.append(tool_msg)
+                    log.write(json.dumps(tool_msg) + "\n")
+                    log.flush()
+                if submitted_now:
+                    break
+                continue
+
+            # Fallback for small models that emit CUDA directly in a fenced block without tool_calls.
+            candidate = _extract_cuda_candidate(choice.get("content") or "")
+            if candidate is not None:
+                ok, msg = tools.call("check_kernel", candidate)
+                log.write(json.dumps({"role": "tool_fallback", "name": "check_kernel", "ok": ok, "message": msg}) + "\n")
+                log.flush()
+                if ok:
+                    sub_ok, sub_msg = tools.call("submit_kernel")
+                    log.write(json.dumps({"role": "tool_fallback", "name": "submit_kernel", "ok": sub_ok, "message": sub_msg}) + "\n")
+                    log.flush()
+                    if sub_ok:
+                        break
+                hint = ("" if kernels.has_launches(candidate) else
+                        "\nHint: include a `// lemma: launch <kernel> grid <G> block <B>` directive so clang parses your kernel.")
+                feedback = (f"check_kernel failed:\n{msg}{hint}\n\n"
+                            "Fix the CUDA so it satisfies spec.lm and Lemma's CUDA subset, and return the complete "
+                            "candidate (via check_kernel or a single ```cuda block).")
+                messages.append({"role": "user", "content": feedback})
+                log.write(json.dumps({"role": "user", "content": feedback}) + "\n")
+                log.flush()
+            else:
+                if tools.submitted_source is not None:
+                    break
+                feedback = ("No CUDA candidate or check_kernel tool call was found. "
+                            "Call check_kernel(source=...) or output a single ```cuda code block with the complete kernel.")
+                messages.append({"role": "user", "content": feedback})
+                log.write(json.dumps({"role": "user", "content": feedback}) + "\n")
+                log.flush()
