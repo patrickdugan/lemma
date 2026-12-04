@@ -1,0 +1,9 @@
+# Ensure LF line endings across Windows/WSL2 clones (Lemma's CUDA frontend rejects '\r').
+* text=auto eol=lf
+*.cu text eol=lf
+*.bend text eol=lf
+*.bend.in text eol=lf
+*.lm text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+*.ts text eol=lf
