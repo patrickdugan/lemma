@@ -1,0 +1,18 @@
+{
+  "model": "inkling-2-mini",
+  "effort": "low",
+  "token_budget": 3072,
+  "max_turns": 10,
+  "strict": true,
+  "fixture": "fresh_affine_relu(x, w, b) = (x * w + b).relu() on (256,) FP32",
+  "compile_verify_run_s": 60.51,
+  "status": "verified",
+  "detail": "proven candidate, 1 kernels on the GPU",
+  "is_gpu_program": true,
+  "numeric_check": "PASS",
+  "max_abs_diff": 0.0,
+  "kernel_median_ms": 0.0306,
+  "candidate_cu": "// lemma: launch mlp grid 1 block 256\n__global__ void mlp(float* ret, const float* x, const float* w, const float* b) {\n    int t = threadIdx.x;\n    float s = x[t] * w[t] + b[t];\n    ret[t] = s > 0.0f ? s : 0.0f;\n}\n",
+  "llm_turns": 3,
+  "tool_calls_used": true
+}

@@ -1,0 +1,32 @@
+{
+  "mode": "lemma-audit",
+  "checks": {
+    "lemma_dtype_bfloat16": {
+      "supported": false,
+      "error": "ValueError: LEMMA_DTYPE must be float32 or float64, got 'bfloat16'"
+    },
+    "clang_nv_bfloat16": {
+      "supported": false,
+      "error": "Reject: the name '__nv_bfloat16' is reserved"
+    },
+    "clang_uint16_storage": {
+      "supported": false,
+      "error": "Reject: bf16_short: unsupported type `unsigned short *`"
+    },
+    "clang_accepted_scalars": {
+      "int": "int",
+      "unsigned int": "uint",
+      "float": "float",
+      "bool": "bool",
+      "void": "void"
+    },
+    "gpu_packing_dtype": "np.float32 (hardcoded in lemma/gpu.py _Packed for reals, results, scratch)",
+    "core_constants": "core.float32_literal() rounds all IR constants to FP32",
+    "bend_model": "Abstract reals R (precision-agnostic; would still prove algebraic equivalence if frontend/runtime added BF16)",
+    "lm_tensor_from_fp16": {
+      "input_dtype": "float16",
+      "stored_dtype": "float32",
+      "note": "lm.tensor silently upcasts lower-precision float arrays to core.real_dtype() (float32)"
+    }
+  }
+}

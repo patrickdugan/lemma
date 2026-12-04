@@ -1,0 +1,1 @@
+{"backend": "torch-compile", "loss_after_10": 0.4011085033416748, "final_loss": 5.817240889882669e-05, "steps": 1000, "first_step_s": 4.445204889000024, "ms_per_step": 0.672170000029837, "total_s": 5.1354746089967875}

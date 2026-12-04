@@ -1,0 +1,9 @@
+PyTorch eager replay (float32, host inputs/weights/outputs): 2.6271 ms
+PyTorch eager replay (float32, host input/outputs, weights on the GPU): 2.7486 ms
+PyTorch eager replay (float32, GPU-resident, for reference): 2.6348 ms
+torch.compile replay (float32, host inputs/weights/outputs): 2.5760 ms
+torch.compile replay (float32, host input/outputs, weights on the GPU): 2.5158 ms
+torch.compile replay (float32, GPU-resident, for reference): 2.5288 ms
+torch.compile explicit KV cache (float32, host inputs/weights/outputs): 3.7576 ms
+torch.compile explicit KV cache (float32, host input/outputs, weights on the GPU): 3.6060 ms
+torch.compile explicit KV cache (float32, GPU-resident, for reference): 3.0271 ms

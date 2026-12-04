@@ -1,0 +1,6 @@
+fresh_affine_relu: 3 tensors, cost 2,048 scalar ops
+submitted by pi (qwen3-4b-instruct), session pi-sessions/tmp27uoq686/transcript/session.jsonl
+candidate: 1 tensors in 1 launches, cost 1,536 scalar ops
+  0 identical equations, 1 proof obligations
+  bend: ALL PROOFS CHECK
+status: verified (proven candidate, 1 kernels on the GPU)

@@ -1,0 +1,10 @@
+lemma | training (MLP+Adam)          | cupy_used=   3.74 MB | cupy_pool=   4.96 MB | device_used= 1417.2 MB
+Lemma: proven candidate, 1 kernels on the GPU; 45 equations; candidate in <REPO_ROOT>/examples/.lemma/replay-f4c5eb96940b
+Lemma, CUDA written by the LLM (float32, host input/outputs, weights on the GPU): 0.3677 ms
+Lemma, CUDA written by the LLM (float32, kernel alone, data on the device): 0.0267 ms
+Lemma, CUDA written by the LLM (float32, GPU-resident call, rows to the host): 0.2611 ms
+lemma | transformer replay (16 tok)  | cupy_used=   3.74 MB | cupy_pool=   4.96 MB | device_used= 1417.2 MB
+lif    lemma    proved CUDA, hand-written (proven candidate, 1 kernels on the GPU)   12.436 ms
+lemma | recurrence (lif, 1024x65536) | cupy_used=   3.74 MB | cupy_pool= 540.87 MB | device_used= 1954.1 MB
+gated  lemma    proved CUDA, hand-written (proven candidate, 1 kernels on the GPU)    1.601 ms
+lemma | recurrence (gated, 1024x65536) | cupy_used=   3.74 MB | cupy_pool= 809.31 MB | device_used= 2222.5 MB

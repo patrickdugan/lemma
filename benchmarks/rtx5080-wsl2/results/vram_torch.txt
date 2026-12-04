@@ -1,0 +1,24 @@
+torch | training (torch.compile)     | max_alloc=  68.76 MB | max_reserved=  69.21 MB | device_used= 1534.7 MB
+PyTorch eager replay (float32, host inputs/weights/outputs): 2.8716 ms
+PyTorch eager replay (float32, host input/outputs, weights on the GPU): 2.5934 ms
+PyTorch eager replay (float32, GPU-resident, for reference): 2.6864 ms
+torch.compile replay (float32, host inputs/weights/outputs): 3.4216 ms
+torch.compile replay (float32, host input/outputs, weights on the GPU): 3.0461 ms
+torch.compile replay (float32, GPU-resident, for reference): 3.0656 ms
+torch.compile explicit KV cache (float32, host inputs/weights/outputs): 3.7633 ms
+torch.compile explicit KV cache (float32, host input/outputs, weights on the GPU): 3.6245 ms
+torch.compile explicit KV cache (float32, GPU-resident, for reference): 3.4459 ms
+torch | transformer (16 tok)         | max_alloc=  68.84 MB | max_reserved=  69.21 MB | device_used= 1536.8 MB
+lif    torch    eager, a Python loop over the steps                59.788 ms
+lif    torch    torch.compile of the step, Python loop             31.747 ms
+lif    torch    torch.compile of the step, one CUDA graph           2.572 ms
+lif    torch    torch.compile of 8 steps at a time, one CUDA graph    1.443 ms
+lif    torch    torch.compile of 32 steps at a time, one CUDA graph    1.064 ms
+torch | recurrence (lif, 1024x65536) | max_alloc=1680.68 MB | max_reserved=1723.86 MB | device_used= 3216.6 MB
+gated  torch    eager, a Python loop over the steps                28.159 ms
+gated  torch    torch.compile of the step, Python loop             29.443 ms
+gated  torch    torch.compile of the step, one CUDA graph           2.563 ms
+gated  torch    torch.compile of 8 steps at a time, one CUDA graph    1.799 ms
+gated  torch    torch.compile of 32 steps at a time, one CUDA graph    1.552 ms
+gated  torch    torch.compile associative_scan                      1.657 ms
+torch | recurrence (gated, 1024x65536) | max_alloc=1948.85 MB | max_reserved=1992.29 MB | device_used= 3485.0 MB

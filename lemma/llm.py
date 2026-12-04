@@ -421,6 +421,8 @@ def _run_openai_compat(work, options, prompt, tools):
             except urllib.error.URLError as e:
                 raise OSError(f"OpenAI-compatible API unreachable at {url}: {e}") from e
 
+            if "choices" not in body or not body["choices"]:
+                raise OSError(f"OpenAI-compatible API error: {body.get('error', body)}")
             choice = body["choices"][0]["message"]
             log.write(json.dumps({"role": "assistant", "message": choice, "usage": body.get("usage")}) + "\n")
             log.flush()

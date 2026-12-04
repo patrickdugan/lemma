@@ -1,0 +1,18 @@
+{
+  "mode": "nvrtc-bf16",
+  "device": "NVIDIA GeForce RTX 5080 Laptop GPU",
+  "compute_capability": "120",
+  "cupy_version": "14.2.0",
+  "ptx_cvt_bf16_kernel": {
+    "n_elements": 1048576,
+    "median_ms": 0.0257,
+    "effective_bw_gb_s": 326.93,
+    "exact_bit_match": "1048576/1048576",
+    "max_abs_diff": 0.0
+  },
+  "cuda_bf16_header_nvrtc": {
+    "compiled_and_ran": true,
+    "max_abs_diff": 0.0
+  },
+  "cupy_pool_mb": 8.39
+}

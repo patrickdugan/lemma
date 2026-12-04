@@ -1,0 +1,11 @@
+lif    torch    eager, a Python loop over the steps                59.594 ms
+lif    torch    torch.compile of the step, Python loop             31.380 ms
+lif    torch    torch.compile of the step, one CUDA graph           2.160 ms
+lif    torch    torch.compile of 8 steps at a time, one CUDA graph    1.184 ms
+lif    torch    torch.compile of 32 steps at a time, one CUDA graph    0.916 ms
+gated  torch    eager, a Python loop over the steps                30.274 ms
+gated  torch    torch.compile of the step, Python loop             41.207 ms
+gated  torch    torch.compile of the step, one CUDA graph           2.669 ms
+gated  torch    torch.compile of 8 steps at a time, one CUDA graph    1.798 ms
+gated  torch    torch.compile of 32 steps at a time, one CUDA graph    1.548 ms
+gated  torch    torch.compile associative_scan                      1.437 ms

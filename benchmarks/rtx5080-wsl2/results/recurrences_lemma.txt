@@ -1,0 +1,2 @@
+lif    lemma    proved CUDA, hand-written (proven candidate, 1 kernels on the GPU)    1.123 ms
+gated  lemma    proved CUDA, hand-written (proven candidate, 1 kernels on the GPU)    1.346 ms

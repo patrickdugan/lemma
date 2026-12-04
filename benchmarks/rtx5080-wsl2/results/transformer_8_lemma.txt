@@ -1,0 +1,4 @@
+Lemma: proven candidate, 1 kernels on the GPU; 45 equations; candidate in <REPO_ROOT>/examples/.lemma/replay-aa13a69a0887
+Lemma, CUDA written by the LLM (float32, host input/outputs, weights on the GPU): 0.2843 ms
+Lemma, CUDA written by the LLM (float32, kernel alone, data on the device): 0.0223 ms
+Lemma, CUDA written by the LLM (float32, GPU-resident call, rows to the host): 0.1824 ms

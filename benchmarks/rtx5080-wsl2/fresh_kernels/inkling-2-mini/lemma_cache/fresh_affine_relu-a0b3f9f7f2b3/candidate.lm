@@ -1,0 +1,5 @@
+input b: real[256]
+input w: real[256]
+input x: real[256]
+def ret[v0:256] = relu(x[v0] * w[v0] + b[v0])
+output ret

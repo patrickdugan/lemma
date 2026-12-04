@@ -1,0 +1,18 @@
+{
+  "model": "qwen3-4b-instruct",
+  "effort": "off",
+  "token_budget": 1024,
+  "max_turns": 6,
+  "strict": true,
+  "fixture": "fresh_affine_relu(x, w, b) = (x * w + b).relu() on (256,) FP32",
+  "compile_verify_run_s": 10.37,
+  "status": "verified",
+  "detail": "proven candidate, 1 kernels on the GPU",
+  "is_gpu_program": true,
+  "numeric_check": "PASS",
+  "max_abs_diff": 0.0,
+  "kernel_median_ms": 0.0334,
+  "candidate_cu": "/// lemma: launch affine_relu grid 1 block 256\n__global__ void affine_relu(float* ret, const float* x, const float* w, const float* b) {\n    int v0 = threadIdx.x;\n    float t0 = x[v0] * w[v0];\n    float t1 = t0 + b[v0];\n    ret[v0] = t1 > 0.0f ? t1 : 0.0f;\n}\n",
+  "llm_turns": 4,
+  "tool_calls_used": true
+}

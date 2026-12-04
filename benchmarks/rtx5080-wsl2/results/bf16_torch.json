@@ -1,0 +1,33 @@
+{
+  "mode": "torch-bf16",
+  "torch_version": "2.13.0+cu129",
+  "device": "NVIDIA GeForce RTX 5080 Laptop GPU",
+  "compute_capability": [
+    12,
+    0
+  ],
+  "is_bf16_supported": true,
+  "gemm_2048": {
+    "fp32_no_tf32": {
+      "median_ms": 1.1236,
+      "tflops": 15.29
+    },
+    "bf16": {
+      "median_ms": 0.3445,
+      "tflops": 49.86
+    }
+  },
+  "affine_relu_1m_bf16": {
+    "eager": {
+      "median_ms": 0.047,
+      "dtype": "torch.bfloat16"
+    },
+    "torch_compile": {
+      "median_ms": 0.0376,
+      "dtype": "torch.bfloat16"
+    },
+    "eager_vs_compiled_max_abs_diff": 0.0625,
+    "note": "torch.compile fuses multiply+add in FP32 before single BF16 round vs eager double-round (<=1 BF16 ULP)"
+  },
+  "max_memory_allocated_mb": 119.54
+}
